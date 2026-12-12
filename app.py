@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from fpl_ai.data import FPLDataError, get_live_players
+from fpl_ai.data import FPLDataError, FPLUnavailableError, get_live_players
 from fpl_ai.model import load_model
 from fpl_ai.team import load_team, recommendations
 
@@ -42,6 +42,8 @@ def players() -> dict:
 def team(entry_id: int) -> dict:
     try:
         return load_team(entry_id, get_live_players())
+    except FPLUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "60"}) from exc
     except FPLDataError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -50,5 +52,7 @@ def team(entry_id: int) -> dict:
 def team_recommendations(entry_id: int, chip: str = Query(default="none")) -> dict:
     try:
         return recommendations(entry_id, get_live_players(), chip)
+    except FPLUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "60"}) from exc
     except FPLDataError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

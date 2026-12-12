@@ -17,17 +17,25 @@ class FPLDataError(RuntimeError):
     pass
 
 
+class FPLUnavailableError(FPLDataError):
+    """Temporary upstream outage; retry later instead of changing the entry ID."""
+
+
 def _get_json(url: str) -> Any:
     try:
         with requests.Session() as session:
             retry = Retry(total=2, backoff_factor=0.5, status_forcelist=(429, 500, 502, 503, 504), allowed_methods={"GET"}, raise_on_status=False)
             session.mount("https://", HTTPAdapter(max_retries=retry))
             response = session.get(url, timeout=15, headers={"User-Agent": "Ballon-d-orgu/0.2", "Accept": "application/json"})
+        if response.status_code == 503 and "the game is being updated" in response.text.lower():
+            raise FPLUnavailableError("FPL is updating the game after the deadline. Team imports and recommendations will be available when FPL finishes. Please try again shortly.")
         response.raise_for_status()
         return response.json()
     except (requests.RequestException, ValueError) as exc:
         status = getattr(getattr(exc, "response", None), "status_code", None)
         logging.getLogger(__name__).warning("FPL upstream failure: %s status=%s type=%s", url.removeprefix(BASE), status, type(exc).__name__)
+        if status in {429, 500, 502, 503, 504} or isinstance(exc, requests.Timeout):
+            raise FPLUnavailableError("FPL is temporarily unavailable. Please try your team import again shortly.") from exc
         raise FPLDataError("Live FPL data is unavailable right now. Please try again shortly.") from exc
 
 
