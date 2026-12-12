@@ -11,12 +11,27 @@ from fpl_ai.data import BASE, FPLDataError, _get_json
 
 ROOT = Path(__file__).resolve().parents[1]
 PATH = ROOT / "data" / "cache" / "elite.json"
+SNAPSHOT_PATH = ROOT / "models" / "elite_snapshot.json"
+
+
+def save_deployment_snapshot(bundle):
+    """Ship aggregate ownership with the model; keep raw manager histories local."""
+    latest = str(bundle["events"][-1])
+    snapshot = {"collected_at": bundle["collected_at"], "events": [int(latest)],
+                "snapshots": {latest: bundle["snapshots"][latest]}}
+    SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    SNAPSHOT_PATH.write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
 
 
 def attach_elite_signals(players):
-    try:
-        bundle = json.loads(PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    bundle = None
+    for path in (PATH, SNAPSHOT_PATH):
+        try:
+            bundle = json.loads(path.read_text(encoding="utf-8"))
+            break
+        except (OSError, ValueError):
+            continue
+    if bundle is None:
         return {"available": False, "managers": 0}
     latest = str(bundle["events"][-1])
     snapshot = bundle["snapshots"][latest]

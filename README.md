@@ -66,3 +66,19 @@ Projections adjust for fixture difficulty, availability, blanks and doubles; lat
 ```
 
 Nine tests cover chip detection from both public sources, active versus completed chips, Free Hit squad/bank restoration, missing permanent picks, and remaining free-transfer limits, paid move prefixes and costs, squad and budget legality, Wildcard rebuilding and scoring chips. Browser checks covered import, saved pitch, reversible preview, player details, search and separate-page navigation. See `DESIGN_REVIEW.md` for layout check results and the design checker’s remaining marketing-page warnings.
+
+## Deploy the full app on Render
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/pranjalsaini777-arch/Ballon-d-orgu)
+
+Sign in to Render, select the repository and review the `render.yaml` Blueprint. It defines one **free** Python web service in Singapore, installing `requirements.txt` and running:
+
+```sh
+python -m uvicorn app:app --host 0.0.0.0 --port $PORT
+```
+
+The same service hosts both the frontend and API. Python 3.13 is selected through `.python-version`; the health check is `/api/health`. The assigned public `onrender.com` address appears once Render completes the deployment. GitHub Pages alone cannot host this Python backend.
+
+The deployment includes the trained model and a compact `models/elite_snapshot.json` containing aggregate top-100 ownership totals and their collection date. Raw manager records and historical CSVs stay excluded. Retraining with `scripts/train_elite.py` also updates this compact snapshot; commit the refreshed model, metrics and snapshot together. The UI shows when the ownership snapshot is stale. Render is configured to redeploy commits to `main`; it does not retrain the model automatically.
+
+Render's free service can sleep when idle, so the first visit may take longer. Startup health does not guarantee the external FPL feed is reachable: after deployment, check the player pool and an entry import on the public URL as well.

@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from fpl_ai.elite import collect, training_samples
+from fpl_ai.elite import collect, training_samples, save_deployment_snapshot
 from fpl_ai.model import MODEL_PATH, FEATURES, _fit_linear, _predict, training_rows
 
 if __name__ == "__main__":
@@ -31,4 +31,5 @@ if __name__ == "__main__":
               "trained_through": f"Current season GW{last_gw}", "seasons": sorted({s["season"] for s in historical})}
     MODEL_PATH.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
     (MODEL_PATH.parent / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    save_deployment_snapshot(cohort)
     print(json.dumps(metrics, indent=2), flush=True)
