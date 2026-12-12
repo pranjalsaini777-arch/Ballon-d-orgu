@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import logging
 from typing import Any
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 BASE = "https://fantasy.premierleague.com/api"
 TTL = timedelta(minutes=15)
@@ -16,10 +19,15 @@ class FPLDataError(RuntimeError):
 
 def _get_json(url: str) -> Any:
     try:
-        response = requests.get(url, timeout=15, headers={"User-Agent": "FPL-Forecast-Lab/0.1"})
+        with requests.Session() as session:
+            retry = Retry(total=2, backoff_factor=0.5, status_forcelist=(429, 500, 502, 503, 504), allowed_methods={"GET"}, raise_on_status=False)
+            session.mount("https://", HTTPAdapter(max_retries=retry))
+            response = session.get(url, timeout=15, headers={"User-Agent": "Ballon-d-orgu/0.2", "Accept": "application/json"})
         response.raise_for_status()
         return response.json()
     except (requests.RequestException, ValueError) as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        logging.getLogger(__name__).warning("FPL upstream failure: %s status=%s type=%s", url.removeprefix(BASE), status, type(exc).__name__)
         raise FPLDataError("Live FPL data is unavailable right now. Please try again shortly.") from exc
 
 
