@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+.pytest_cache/
+*.py[cod]
+data/cache/
+data/historical/
+models/*.joblib
+.DS_Store
+.env
+.env.*
+!.env.example
+.taste-skill/
+outputs/
+work/
+*.log

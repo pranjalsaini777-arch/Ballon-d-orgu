@@ -1,0 +1,12 @@
+{
+  "mae": 2.043,
+  "baseline_mae": 2.513,
+  "validation_season": "current",
+  "validation_gameweek": 14,
+  "validation_rows": 139,
+  "training_rows": 180377,
+  "elite_rows": 556,
+  "top_managers": 100,
+  "cohort_caveat": "Current top-100 cohort selected retrospectively. Historical results have selection bias; not a prospective performance claim.",
+  "collected_at": "2026-12-12T05:37:15.646063+00:00"
+}
